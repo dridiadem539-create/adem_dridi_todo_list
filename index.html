@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskFlow - To-Do List</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f2f2ff;
+        padding: 30px;
+      }
+
+      .app {
+        max-width: 700px;
+        margin: auto;
+      }
+
+      .hero {
+        text-align: center;
+        margin-bottom: 25px;
+      }
+
+      .hero h1 {
+        color: #6658e8;
+        font-size: 35px;
+        margin-bottom: 10px;
+      }
+
+      .hero h2 {
+        margin-bottom: 10px;
+      }
+
+      .panel {
+        background-color: white;
+        padding: 25px;
+        border-radius: 12px;
+      }
+
+      #taskForm {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      #taskInput {
+        flex: 1;
+        padding: 12px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+      }
+
+      #taskForm button {
+        background-color: #6658e8;
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .stats {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .stat {
+        flex: 1;
+        background-color: #f2f0ff;
+        padding: 15px;
+        text-align: center;
+        border-radius: 8px;
+      }
+
+      .stat h3 {
+        color: #6658e8;
+        margin-bottom: 5px;
+      }
+
+      .filters {
+        margin-bottom: 15px;
+      }
+
+      .filter-btn {
+        padding: 9px 13px;
+        border: none;
+        background-color: #eee;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      .filter-btn.active {
+        background-color: #6658e8;
+        color: white;
+      }
+
+      /* Tri */
+      #sortSelect {
+        padding: 9px;
+        margin-bottom: 15px;
+      }
+
+      /* Liste des tâches */
+      .task-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .task {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 7px;
+      }
+
+      .task-text {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .task.done .task-text span {
+        text-decoration: line-through;
+        color: gray;
+      }
+
+      .delete-btn {
+        background-color: #ffdddd;
+        color: red;
+        border: none;
+        padding: 8px 12px;
+        cursor: pointer;
+        border-radius: 5px;
+      }
+
+      /* Message vide */
+      .empty {
+        text-align: center;
+        padding: 20px;
+        color: gray;
+      }
+
+      /* Footer */
+      footer {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+        gap: 10px;
+      }
+
+      #clearDone {
+        color: red;
+        border: none;
+        background: none;
+        cursor: pointer;
+      }
+
+      /* Message de confirmation */
+      .toast {
+        display: none;
+      }
+
+      .toast.show {
+        display: block;
+        text-align: center;
+        margin-top: 15px;
+        color: green;
+      }
+
+      /* Responsive */
+      @media (max-width: 600px) {
+        body {
+          padding: 15px;
+        }
+
+        .stats {
+          flex-direction: column;
+        }
+
+        #taskForm {
+          flex-direction: column;
+        }
+
+        footer {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="hero">
+        <h1>TaskFlow</h1>
+        <h2>Liste de tâches interactive</h2>
+      </header>
+
+      <section class="panel">
+        <form id="taskForm">
+          <input
+            type="text"
+            id="taskInput"
+            placeholder="Ajouter une nouvelle tâche..."
+            autocomplete="off"
+          />
+          <button type="submit">Ajouter</button>
+        </form>
+
+        <section class="stats">
+          <div class="stat">
+            <h3 id="totalCount">0</h3>
+            <p>Total</p>
+          </div>
+          <div class="stat">
+            <h3 id="activeCount">0</h3>
+            <p>En cours</p>
+          </div>
+          <div class="stat">
+            <h3 id="doneCount">0</h3>
+            <p>Terminées</p>
+          </div>
+        </section>
+
+        <section class="filters">
+          <button type="button" class="filter-btn active" data-filter="all">
+            Toutes
+          </button>
+          <button type="button" class="filter-btn" data-filter="active">
+            En cours
+          </button>
+          <button type="button" class="filter-btn" data-filter="done">
+            Terminées
+          </button>
+        </section>
+
+        <select id="sortSelect" aria-label="Trier les tâches">
+          <option value="newest">Plus récentes d'abord</option>
+          <option value="oldest">Plus anciennes d'abord</option>
+          <option value="alphabetical">Ordre alphabétique (A-Z)</option>
+        </select>
+
+        <div id="taskList" class="task-list"></div>
+
+        <footer>
+          <p id="remainingText">Il te reste 0 tâche(s) à faire.</p>
+          <button type="button" id="clearDone">Supprimer terminées</button>
+        </footer>
+
+        <p id="toast" class="toast"></p>
+      </section>
+    </main>
+
+    <script>
+      // Tableau des tâches
+      const tasks = JSON.parse(localStorage.getItem("taskflow-tasks")) || [];
+      let filtre = "all";
+
+      // Sélection des éléments
+      const taskForm = document.getElementById("taskForm");
+      const taskInput = document.getElementById("taskInput");
+      const taskList = document.getElementById("taskList");
+      const totalCount = document.getElementById("totalCount");
+      const activeCount = document.getElementById("activeCount");
+      const doneCount = document.getElementById("doneCount");
+      const remainingText = document.getElementById("remainingText");
+      const sortSelect = document.getElementById("sortSelect");
+      const clearDone = document.getElementById("clearDone");
+      const toast = document.getElementById("toast");
+      const boutonsFiltre = document.querySelectorAll(".filter-btn");
+
+      // Sauvegarder les tâches
+      function sauvegarder() {
+        localStorage.setItem("taskflow-tasks", JSON.stringify(tasks));
+      }
+
+      // Afficher un message pendant 2 secondes
+      function afficherMessage(texte) {
+        toast.textContent = texte;
+        toast.className = "toast show";
+        setTimeout(() => {
+          toast.className = "toast";
+        }, 2000);
+      }
+
+      // Supprimer une tâche
+      function supprimerTache(index) {
+        if (index === -1) return;
+        tasks.splice(index, 1);
+        sauvegarder();
+        rendreListe();
+        afficherMessage("Tâche supprimée !");
+      }
+
+      // Créer une ligne pour une tâche
+      function creerTache(task) {
+        const div = document.createElement("div");
+        div.className = task.completed ? "task done" : "task";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+        checkbox.addEventListener("change", () => {
+          task.completed = checkbox.checked;
+          sauvegarder();
+          rendreListe();
+        });
+
+        const texte = document.createElement("div");
+        texte.className = "task-text";
+        const titre = document.createElement("span");
+        titre.textContent = task.title;
+        const date = document.createElement("small");
+        date.textContent = `Ajoutée le ${task.createdAt}`;
+        texte.appendChild(titre);
+        texte.appendChild(date);
+
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "delete-btn";
+        bouton.textContent = "Supprimer";
+        bouton.addEventListener("click", () =>
+          supprimerTache(tasks.indexOf(task))
+        );
+
+        div.appendChild(checkbox);
+        div.appendChild(texte);
+        div.appendChild(bouton);
+        return div;
+      }
+
+      // Afficher la liste et les statistiques
+      function rendreListe() {
+        const visibles = [];
+        let terminees = 0;
+
+        tasks.forEach((task) => {
+          if (task.completed) {
+            terminees++;
+          }
+          if (
+            filtre === "all" ||
+            (filtre === "active" && !task.completed) ||
+            (filtre === "done" && task.completed)
+          ) {
+            visibles.push(task);
+          }
+        });
+
+        // Tri
+        if (sortSelect.value === "alphabetical") {
+          visibles.sort((a, b) => a.title.localeCompare(b.title));
+        } else if (sortSelect.value !== "oldest") {
+          visibles.reverse();
+        }
+
+        taskList.innerHTML = "";
+        if (visibles.length === 0) {
+          taskList.innerHTML = "<p class='empty'>Aucune tâche à afficher.</p>";
+        }
+        visibles.forEach((task) => {
+          taskList.appendChild(creerTache(task));
+        });
+
+        const restantes = tasks.length - terminees;
+        totalCount.textContent = tasks.length;
+        activeCount.textContent = restantes;
+        doneCount.textContent = terminees;
+        remainingText.textContent = `Il te reste ${restantes} tâche(s) à faire.`;
+      }
+
+      // Ajouter une tâche
+      taskForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const titre = taskInput.value.trim();
+
+        if (titre === "") {
+          afficherMessage("Écris une tâche !");
+          return;
+        }
+
+        tasks.push({
+          title: titre,
+          completed: false,
+          createdAt: new Date().toLocaleString("fr-FR"),
+        });
+        sauvegarder();
+        rendreListe();
+        taskInput.value = "";
+        taskInput.focus();
+        afficherMessage("Tâche ajoutée !");
+      });
+
+      // Boutons de filtre
+      boutonsFiltre.forEach((bouton) => {
+        bouton.addEventListener("click", () => {
+          filtre = bouton.getAttribute("data-filter");
+          boutonsFiltre.forEach((b) => {
+            b.className = "filter-btn";
+          });
+          bouton.className = "filter-btn active";
+          rendreListe();
+        });
+      });
+
+      // Tri
+      sortSelect.addEventListener("change", rendreListe);
+
+      // Supprimer les tâches terminées
+      clearDone.addEventListener("click", () => {
+        for (let i = tasks.length - 1; i >= 0; i--) {
+          if (tasks[i].completed) {
+            tasks.splice(i, 1);
+          }
+        }
+        sauvegarder();
+        rendreListe();
+        afficherMessage("Tâches terminées supprimées !");
+      });
+
+      // Affichage initial
+      rendreListe();
+    </script>
+  </body>
+</html>
